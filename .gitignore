@@ -1,0 +1,7 @@
+.DS_Store
+*.log
+.gradle/
+build/
+__pycache__/
+.idea/
+*.iml

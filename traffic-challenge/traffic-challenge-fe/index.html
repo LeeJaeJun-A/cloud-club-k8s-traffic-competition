@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>CLOUD CLUB STORE</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css?v=checkout-brand">
+  <script src="./app.js?v=checkout-brand" defer></script>
+</head>
+<body>
+  <header><div class="wrap nav">
+    <a class="brand" href="#/" aria-label="CLOUD CLUB STORE 홈"><span class="brand-mark" aria-hidden="true"></span>CLOUD CLUB STORE</a>
+    <span class="header-online"><span aria-hidden="true">●</span> LIVE · 현재 접속 <strong id="online">—</strong>명</span>
+    <a class="nav-link" href="#/">상품 둘러보기 <span aria-hidden="true">↗</span></a>
+  </div></header>
+  <main class="wrap">
+    <section class="event-board" aria-labelledby="event-title">
+      <h2 id="event-title">블랙프라이데이 실시간 현황</h2>
+      <div class="event-metrics">
+        <div>
+          <div class="event-label">누적 승인 거래액</div>
+          <strong class="event-amount" id="sales">—</strong> 원
+        </div>
+      </div>
+    </section>
+    <div id="view"></div>
+    <noscript>상품과 주문 결과를 확인하려면 자바스크립트를 켜 주세요.</noscript>
+  </main>
+  <footer class="wrap"><span>CLOUD CLUB STORE</span><span>Traffic Challenge</span></footer>
+</body>
+</html>

@@ -1,0 +1,95 @@
+name: traffic-challenge
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: traffic
+      MYSQL_USER: traffic
+      MYSQL_PASSWORD: traffic
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - store:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysql", "-utraffic", "-ptraffic", "-e", "SELECT 1", "traffic"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+  payment:
+    build: ./traffic-challenge-payment
+    volumes:
+      - ledger:/data
+    ports:
+      - "127.0.0.1:18802:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  be:
+    build: ./traffic-challenge-be
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/traffic?allowPublicKeyRetrieval=true&sslMode=DISABLED
+      SPRING_DATASOURCE_USERNAME: traffic
+      SPRING_DATASOURCE_PASSWORD: traffic
+      PAYMENT_BASE_URL: http://payment:8000
+      SERVER_TOMCAT_ACCESSLOG_ENABLED: "true"
+      SERVER_TOMCAT_ACCESSLOG_DIRECTORY: /dev
+      SERVER_TOMCAT_ACCESSLOG_PREFIX: stdout
+      SERVER_TOMCAT_ACCESSLOG_SUFFIX: ""
+      SERVER_TOMCAT_ACCESSLOG_ROTATE: "false"
+      SERVER_TOMCAT_ACCESSLOG_BUFFERED: "false"
+      SERVER_TOMCAT_ACCESSLOG_PATTERN: '%t %m %U %s %T s'
+    ports:
+      - "127.0.0.1:18801:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      payment:
+        condition: service_healthy
+  fe:
+    build: ./traffic-challenge-fe
+    ports:
+      - "127.0.0.1:18800:80"
+    depends_on:
+      - be
+  load-runner:
+    build: ./load-runner
+    init: true
+    environment:
+      TEAM_A_URL: http://be:8080
+      TEAM_B_URL: ${TEAM_B_URL:-}
+      TEAM_C_URL: ${TEAM_C_URL:-}
+    volumes:
+      - ./load-runner/scripts:/app/scripts:ro
+    ports:
+      - "127.0.0.1:18805:8090"
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./monitoring/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:18804:9090"
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/challenge-dashboards/store.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/challenge-dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:18803:3000"
+    depends_on:
+      - prometheus
+volumes:
+  store:
+  ledger:
+  prometheus-data:
+  grafana-data:
